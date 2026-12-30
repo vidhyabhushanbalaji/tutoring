@@ -20,6 +20,8 @@ function Student(){
     const [currLesson, setCurrLesson] = useState(-1)
     const [loadingOpen, setLoadingOpen] = useState(true)
     const [newLessonDetails, setNewLessonDetails] = useState({})
+    const [showLesson, setShowLesson] = useState(false)
+    const [showUpper, setShowUpper] = useState(true)
     
     useEffect(()=> {
         if (!gotLessons){
@@ -33,23 +35,21 @@ function Student(){
     
     let gotLessons = false;
 
-    
+        
 
     const getLessons = async()=>{
         try{
-        console.log("clientlink "+clientlink)
         await axios.post(
             `/api/studentdetail`, {
                 clientlink: clientlink,
                 }).then(res =>{
-            console.log(res)
             setSD(res.data.details)
             setPrice(res.data.details.default_price)
-            console.log("set the details")
             setLessons(res.data.lessons)
             setLoadingOpen(false)
             if (lesson){
-                setCurrLesson(lesson)}
+                setCurrLesson(lesson);
+                setShowLesson(true);}
         })}
         catch{
             console.log("error")
@@ -57,13 +57,8 @@ function Student(){
     }
 
     function updateList(changedLesson){
-        console.log("this ran!");
-        console.log(lessons)
         const newLessons = []
-        console.log("changed lesson")
-        console.log(changedLesson)
         for (let lesson of lessons){
-            console.log(lesson);
             if (lesson.lessonid==changedLesson.lessonid){
                 newLessons.push({...lesson, "title": changedLesson.title, "lessontime":changedLesson.lessontime, "paid": changedLesson.paid})
             }
@@ -71,12 +66,10 @@ function Student(){
                 newLessons.push(lesson)
             }
         }
-        console.log(newLessons)
         setLessons(newLessons)
     }
 
     function addIntoList(newLesson){
-        console.log(newLesson)
         const newTime = (new Date(newLesson.lessontime)).getTime()
         const newLessons = []
         var count = 0
@@ -90,6 +83,7 @@ function Student(){
         setLessons(newLessons)
         setNewLessonDetails(newLesson)
         setCurrLesson(newLesson.lessonid)
+        setShowLesson(true)
     }
 
     function removeFromLessons(lessonID){
@@ -101,11 +95,16 @@ function Student(){
     function LessonArea(currLesson){
         if (currLesson==-1){
             return(
-                <CreateLesson 
-                    default_price={studentDetails.default_price} 
-                    clientlink={clientlink} 
-                    onAdd={(newLesson)=>{addIntoList(newLesson)}}
-                />
+                <>
+                    <button onClick={() => setShowLesson(false)} className="md:hidden p-3 text-blue-600">
+                        ← Back to lessons
+                    </button>
+                    <CreateLesson 
+                        default_price={studentDetails.default_price} 
+                        clientlink={clientlink} 
+                        onAdd={(newLesson)=>{addIntoList(newLesson)}}
+                    />
+                </>
             )
         
         }
@@ -123,7 +122,7 @@ function Student(){
                             </thead>
                             <tbody>
                                 {lessons.filter((lesson)=>(!lesson.paid)).map(({ lessontime, title, price, lessonid }) =>(
-                                <tr onClick={() => setCurrLesson(lessonid)}>
+                                <tr onClick={() => {setCurrLesson(lessonid); setShowLesson(true);}}>
                                     <th>{(new Date(lessontime).toUTCString().slice(0,-7))}</th>
                                     <th>{title}</th>
                                     <th>{price}</th>
@@ -138,6 +137,10 @@ function Student(){
 
         else{
                 return(
+                    <>
+                    <button onClick={() => setShowLesson(false)} className="md:hidden p-3 text-blue-600">
+                        ← Back to lessons
+                    </button>
                     <CurrLesson 
                         lessonID={currLesson} 
                         clientlink={clientlink} 
@@ -146,7 +149,11 @@ function Student(){
                         removeLesson={(lessonID)=>{removeFromLessons(lessonID)}}
                         details = {newLessonDetails}
                         clearDetails={()=>{setNewLessonDetails({})}}
+                        default_price={studentDetails.default_price} 
+                        onAdd={(newLesson)=>{addIntoList(newLesson)}}
                     />
+
+                    </>
                 
                 )
             }
@@ -159,36 +166,38 @@ function Student(){
     return (
         <>
             
-            <div id="full-screen" className="h-lvh pb-10">
-                <NavBar
-                    userType = "tutor"
-                />
-                <div id="upper details" className="w-screen h-1/5 pl-4 pr-4 overflow-y-auto bg-blue-600">
+            <div id="full-screen" className="h-dvh w-screen flex flex-col overflow-hidden">
+                <div onClick={()=>setShowUpper(!showUpper)}>
+                    <NavBar userType = "tutor"/>
+                </div>
+                
+                <div id="upper details" className={`${showUpper ? 'shrink-0 max-h-[30dvh] overflow-y-auto w-full bg-blue-600': 'hidden'}`}>
                     <UpperDetails
                                 details = {studentDetails}
                                 clientlink={clientlink} 
                                 title={studentDetails.description} 
                                 price = {studentDetails.default_price}
                                 start = {new Date(studentDetails.start).toUTCString().slice(0,-13)}
-                                setPriceChange = {(new_price)=>{console.log("i ran"); setPrice(new_price); console.log(price)}}
+                                setPriceChange = {(new_price)=>{setPrice(new_price);}}
                     />
                     
 
                 </div>
                 
 
-                <div className="h-4/5 w-screen flex flex-row bg-gray-50">
+                <div className="flex-1 min-h-0 md:h-4/5 h-screen flex bg-gray-50">
 
-                        <div className="flex flex-col w-1/5 pt-4 pl-4">
-                            <div className="h-min content-center">
+                        <div className={`${showLesson ? 'hidden' : 'flex'} md:flex flex-col md:max-w-60 w-full pt-4 px-4`}>
+                            <div className={`flex flex-col max-w-1/5 w-full min-h-0 p-4`}>
                                 <h2 className="font-semibold">Lessons</h2>
-                                    <button 
-                                        onClick={()=>setCurrLesson(-1)}
-                                        className="w-4/5 justify-center gap-1 bg-blue-600 hover:bg-blue-700 text-white font-medium pt-1 rounded-lg shadow-sm mb-3 border-black">
+                                <button 
+                                    onClick={()=>{setCurrLesson(-1); setShowLesson(true)}}
+                                    className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 rounded-lg shadow-sm mb-3"
+                                >
                                     <span className="text-lg">+</span> Add a new lesson
                                 </button>
                             </div>
-                            <div className="overflow-y-auto w-auto content-center mb-2">
+                            <div className="flex-1 min-h-0 overflow-y-auto">
                                 {lessons.length===0 ? 
                                     (<p className="text-black text-center">
                                         Add your first lesson!
@@ -197,9 +206,9 @@ function Student(){
                                     (
                                         lessons.map(({ lessontime, title, lessonid }) =>(
                                             <div 
-                                                onClick={() => setCurrLesson(lessonid)} 
+                                                onClick={() => {setCurrLesson(lessonid); setShowLesson(true);}} 
                                                 key={lessonid}
-                                                className={`w-full cursor-pointer rounded-lg border border-x border-gray-300 p-3 my-2 transition-colors
+                                                className={`w-full cursor-pointer rounded-lg border border-gray-300 p-3 my-2 transition-colors
                                                 ${currLesson===lessonid ?
                                                     'bg-gray-200'
                                                     :"hover:translate-y-0.5"
@@ -215,7 +224,7 @@ function Student(){
                             
                             </div>
                         </div>
-                        <div className="w-4/5 ml-5 mr-5 mt-5 mb-5 border">
+                        <div className={`${showLesson ? 'block' : 'hidden'} md:block flex-1 min-w-0 min-h-0 overflow-auto m-3 md:m-5 border`}>
                             {LessonArea(currLesson)}
                         </div>
                 </div>
@@ -225,6 +234,8 @@ function Student(){
                 <h1>Loading</h1>
                 <Loader className="animate-bounce" size={300}/>
             </Modal>
+            
+
 
         </>
     )

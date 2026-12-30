@@ -175,11 +175,11 @@ function UpperDetails({ details, setPriceChange}){
         if(editsOpen){
             return(
             <>
-            <div className="pr-5 h-full w-full flex flex-row">
-                <div className="pr-5 flex flex-col text-left h-full max-w-1/2 min-w-fit ">
+            <div className="relative flex flex-col md:flex-row gap-4 p-4 w-full overflow-x-auto">
+                <div className="min-w-0 md:flex-none md:max-w-[50%] pr-12 md:pr-0 text-left text-white">
                     <input name ="description"
                         placeholder = "Title"
-                        className='text-black dark:text-white'
+                        className='text-black dark:text-white mb-2'
                         value = {desc}
                         onChange = {e => {
                             setDesc(e.target.value)
@@ -187,27 +187,26 @@ function UpperDetails({ details, setPriceChange}){
                         style={{"fontSize":"32px"}}/>
 
 
-                    <div className="flex flex-row content-start">
+                    <div className="flex flex-row content-start w-full">
                             <h2 className="mr-1 text-white">
                                 Default Price:£
+                            </h2>
                             <input name = "price" 
                                 placeholder = "Default price"
-                                className='text-black dark:text-white'
+                                className='text-black dark:text-white w-1/5'
                                 value = {price}
                                 onChange = {
                                     e => {if (!isNaN(e.target.value)){
                                         setPrice(e.target.value)}
                                         newChanges.current["default_price"]=e.target.value}}
-                            />    
-                                
-                            </h2>
+                            />  
                             
                             
                     </div>
                     <h2 className='text-white'>Tutoring since : {new Date(details.start).toUTCString().slice(0,-13)}</h2> 
                     
                 </div>
-                <div className="w-full flex flex-col text-left h-full pr-5">
+                <div className="w-full content-start text-left h-full pr-5">
                     <textarea
                         id="client-publicnotes" 
                         placeholder='parent viewable notes' 
@@ -258,8 +257,8 @@ function UpperDetails({ details, setPriceChange}){
         else{
             return(
             <>
-            <div className="h-full w-full flex flex-row">
-                <div className="pr-10 flex flex-col text-left h-full max-w-1/2 min-w-fit ">
+            <div className="relative flex flex-col md:flex-row gap-4 p-4 w-full overflow-x-auto">
+                <div className="min-w-0 md:flex-none md:max-w-[50%] pr-12 md:pr-0 text-left text-white">
                    <p className='text-white text-6xl font-semibold'>{desc}</p>
                     <div className="flex flex-row">
                             <h2 className="w-full text-white text-left">
@@ -269,7 +268,7 @@ function UpperDetails({ details, setPriceChange}){
                     <h2 className='text-white text-left'>Tutoring since : {new Date(details.start).toUTCString().slice(0,-13)}</h2> 
                     
                 </div>
-                <div className="w-full flex flex-col text-left h-full pr-5">
+                <div className="min-w-0 md:flex-1 text-left text-white">
                     <p
                         id="client-publicnotes" 
                         className="h-1/2 w-full text-white"
@@ -286,12 +285,12 @@ function UpperDetails({ details, setPriceChange}){
                 </div>
 
                 <div
-                    className='min-w-52 pr-4 text-left'>
+                    className='min-w-0 md:flex-1 text-left'>
                         {ParentArea(parentLinked)}                        
-                    </div>
+                </div>
 
 
-                <button className="h-4/5 w-10 bg-gray-300 my-2" onClick={()=>
+                <button className="h-4/5 w-10 bg-gray-300 m-2" onClick={()=>
                         {setEditsOpen(true);
                         
                     }}>

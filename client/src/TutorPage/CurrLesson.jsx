@@ -1,15 +1,16 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import Markdown from 'react-markdown'
 
 import Modal from '../Modal'
 import axios from 'axios'
 import { supabase } from '../lib/supabase/client';
 import { Loader } from 'lucide-react';
-
+import NextLesson from './NextLesson'
 
 import { Link } from "react-router-dom"
 import CreateLesson from './CreateLesson'
 
-function CurrLesson({ lessonID, clientlink, changeLesson, removeLesson, details, clearDetails}){
+function CurrLesson({ lessonID, clientlink, changeLesson, removeLesson, details, clearDetails, default_price, onAdd}){
     
     let lessonDetails = {}
     let gotLesson = false;
@@ -26,14 +27,12 @@ function CurrLesson({ lessonID, clientlink, changeLesson, removeLesson, details,
     const newChanges = useRef({});
     const formatter = new Intl.NumberFormat('default', {style: 'currency', currency: 'GBP'});
     const [loadingOpen, setLoadingOpen] = useState(true)
+    const [nextLessonOpen, setNextLessonOpen] = useState(false)
 
     var changes = {};
 
     const getLD = async(lessonID)=>{
-        console.log("here2")
-        console.log(details)
         if (Object.keys(details).length!=0){
-            console.log(details)
             setTime(details.lessontime.substring(0,16))
             setPrice(details.price)
             setPaid(details.paid)
@@ -74,9 +73,6 @@ function CurrLesson({ lessonID, clientlink, changeLesson, removeLesson, details,
 
 
     function debounce(func, delay=1000){
-        console.log("here right now");
-        console.log(changes);
-
         const timerRef = useRef(null);
         const debouncedFn = useCallback((... args) =>{
             if (timerRef.current) clearTimeout(timerRef.current);
@@ -89,9 +85,6 @@ function CurrLesson({ lessonID, clientlink, changeLesson, removeLesson, details,
     }
 
     async function autoUpdate(){
-        console.log("i got called");
-        console.log(newChanges.current);
-        console.log(changes);
             await axios.post(
                 `/api/updatelesson`,
                 {"lessonid": lessonID,
@@ -133,30 +126,56 @@ function CurrLesson({ lessonID, clientlink, changeLesson, removeLesson, details,
     }
 
     async function deleteLesson(){
-        axios.post(
+        await axios.post(
             `/api/deletelesson`,
             {
             lessonid: lessonID,
-            clientlink: clientlink})
-        .then(res=>{
-            removeLesson(lessonID);
-    })}
+            clientlink: clientlink});
+        removeLesson(lessonID);
+    }
+
+    async function newSkill(){
+        axios.post(
+            `/api/newskill`,
+            {newSkill:{
+                description: "something",
+                clientlink: clientlink}})
+    }
+
+    async function newSkillReport(){
+        axios.post(
+            `/api/newskillreport`,
+            {newSkillReport:{
+                last_edit: new Date(),
+                skill_id: 6,
+                clientlink: 5, 
+                score: 4,
+                comment: "focus more on this",
+                lessonid: lessonID,
+                 }})
+        }
+
+    async function getSkills(){
+        axios.post(
+            `/api/skillspage`,
+            {clientlink: clientlink})
+        }
 
     const debouncedUpdate = debounce(()=>{autoUpdate();},1000)
    
     return(
         <>
-        <div class="flex flex-col h-full ">
+        <div className="flex flex-col md:h-full h-screen">
         
-        <p class={`h-min text-white text-left bg-${saved ? 'blue-600' : 'red-600'}`}
+        <p className={`h-min text-white text-left bg-${saved ? 'blue-600' : 'red-600'}`}
         >
             {`Saved Status: ${saved ? "All saved" : "Saving..."}`} </p>
 
-        <div class="h-max overflow-y-auto bg-gray-50 p-5">
+        <div className="h-max overflow-y-auto bg-gray-50 p-5">
             <form >
-                <div class="flex flex-col ">
+                <div className="relative flex flex-col gap-1 w-full overflow-x-auto">
                     <input 
-                        class = "w-full text-6xl h-auto font-semibold bg-white border border-gray-300 "
+                        className = "w-full text-4xl md:text-6xl h-auto font-semibold bg-white border border-gray-300 "
                         name ="title"
                         placeholder = "Title for session"
                         maxLength="127"
@@ -168,58 +187,60 @@ function CurrLesson({ lessonID, clientlink, changeLesson, removeLesson, details,
                             }}
                         ></input> 
 
-                    <div class="flex flex-row gap-4 pt-4">
-                        
-                        <div className='w-1/3 flex flex-col'>
-                            <span className='text-left'>Lesson Start Date and Time</span>
-                            <input 
-                            name ="date"
-                            className="rounded-md border border-gray-400 bg-white"
-                            placeholder = "session date YYYY-MM-DD"
-                            type="datetime-local"
-                            value = {time}
-                            onChange = {(e) => {
-                                setTime(e.target.value);
-                                newChanges.current["lessontime"]=e.target.value;
-                                alertChange();}}/>
+                    <div className="flex flex-col md:flex-row pt-4 gap-4">
+                        <div className='flex md:w-1/3'>
+                            <div className='w-full flex flex-col'>
+                                <span className='text-left'>Lesson Date and Time</span>
+                                <input 
+                                name ="date"
+                                className="rounded-md border border-gray-400 bg-white"
+                                placeholder = "session date YYYY-MM-DD"
+                                type="datetime-local"
+                                value = {time}
+                                onChange = {(e) => {
+                                    setTime(e.target.value);
+                                    newChanges.current["lessontime"]=e.target.value;
+                                    alertChange();}}/>
 
+                            </div>
                         </div>
-                        
-                    
-                        <div className='w-1/3 flex flex-col'>
-                            <span className='text-left'>Lesson Price</span>
-                        <div className='flex flex-row'>
-                        <span className='text-xl mr-1'>£</span>
-                        <input 
-                        name ="price"
-                        className="rounded-md border border-gray-400 bg-white"
-                        placeholder = "price"
-                        value = {price}
-                        onChange = {(e) => {
-                            if(!isNaN(e.target.value)){
-                                setPrice(e.target.value);
-                                newChanges.current["price"] = e.target.value;
-                                alertChange();}
-                            else{
-                                alert("price has to be a number only")
-                            }    
-                        }}/>
+                        <div className='flex md:w-1/3'>
+                            <div className='flex flex-col'>
+                                <span className='text-left'>Lesson Price</span>
+                                <div className='flex flex-row w-full'>
+                                    <span className='text-xl mr-1'>£</span>
+                                    <input 
+                                    name ="price"
+                                    className="rounded-md border border-gray-400 bg-white w-fit"
+                                    placeholder = "price"
+                                    value = {price}
+                                    onChange = {(e) => {
+                                        if(!isNaN(e.target.value)){
+                                            setPrice(e.target.value);
+                                            newChanges.current["price"] = e.target.value;
+                                            alertChange();}
+                                        else{
+                                            alert("price has to be a number only")
+                                        }    
+                                    }}/>
+                                </div>
                         </div>
+
                         </div>
                     </div>
 
-                    <div class="flex flex-row gap-4 pt-4">
-                    <label className={`flex-1 flex items-center justify-center gap-2 rounded-lg font-medium cursor-pointer border transition-colors ${paid ? 'bg-green-100 border-green-300 text-green-800' : 'bg-gray-200 text-gray-500'}`}>
-                        paid
-                        <input name ="paid"
-                            type="checkbox"
-                            checked = {paid}
-                            onChange = {e => {
-                                setPaid(!paid);
-                                newChanges.current["paid"] = !paid;
-                                alertChange();}}
-                        />
-                    </label>
+                    <div className="flex flex-row gap-4 pt-4">
+                        <label className={`flex-1 flex items-center justify-center gap-2 rounded-lg font-medium cursor-pointer border transition-colors ${paid ? 'bg-green-100 border-green-300 text-green-800' : 'bg-gray-200 text-gray-500'}`}>
+                            paid
+                            <input name ="paid"
+                                type="checkbox"
+                                checked = {paid}
+                                onChange = {e => {
+                                    setPaid(!paid);
+                                    newChanges.current["paid"] = !paid;
+                                    alertChange();}}
+                            />
+                        </label>
 
                         <label className={`flex-1 flex items-center justify-center gap-2 rounded-lg font-medium cursor-pointer border transition-colors ${complete ? 'bg-blue-100 border-blue-300 text-green-800' : 'bg-gray-200 text-gray-500'}`}>
                             complete?
@@ -232,6 +253,14 @@ function CurrLesson({ lessonID, clientlink, changeLesson, removeLesson, details,
                                     alertChange();}}
                             />
                         </label>
+
+                        <label className={`flex-1 flex items-center justify-center gap-2 rounded-lg font-medium cursor-pointer border transition-colors ${complete ? 'bg-blue-100 border-blue-300 text-green-800' : 'bg-gray-200 text-gray-500'}`} onClick={()=>{setNextLessonOpen(true)}}>
+                            Set next lesson?
+                        </label>
+
+                        <div>
+                            
+                        </div>
 
                     </div>
 
@@ -273,7 +302,8 @@ function CurrLesson({ lessonID, clientlink, changeLesson, removeLesson, details,
                     <br></br>
                 </div>
             </form>
-            <button class="bg-gray-300 w-full" onClick={()=>setDeleteOpen(true)}>
+
+            <button className="bg-gray-300 w-full" onClick={()=>setDeleteOpen(true)}>
                     Delete this lesson
             </button>
             </div>
@@ -282,12 +312,22 @@ function CurrLesson({ lessonID, clientlink, changeLesson, removeLesson, details,
                 <h2>Sure you want to delete this lesson?</h2>
                 This is a permanent action.<br/> 
                 Your student and parent will be unable to access the lesson as well. <br/><br/>
-                <button class="bg-red-600 text-black" onClick={()=>deleteLesson()}>I am certain I want to permanently delete this lesson</button>
+                <button className="bg-red-600 text-black" onClick={()=>deleteLesson()}>I am certain I want to permanently delete this lesson</button>
                 <br/>
             </Modal>
+
             <Modal open={loadingOpen} onClose={()=>{setLoadingOpen(false)}}>
                 <h1>Loading</h1>
                 <Loader className="animate-bounce" size={300}/>
+            </Modal>
+
+            <Modal open={nextLessonOpen} onClose={()=>setNextLessonOpen(false)}>
+                <NextLesson
+                    default_price={default_price}
+                    onAdd={(lessonID)=>{onAdd(lessonID); setNextLessonOpen(false)}}
+                    clientlink={clientlink}
+                    current_time={time}
+                />
             </Modal>
         </div>
         </>

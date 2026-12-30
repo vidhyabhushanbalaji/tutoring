@@ -7,7 +7,6 @@ import { Loader } from 'lucide-react';
 
 
 function CreateLesson({ default_price, clientlink, onAdd}){
-    console.log(default_price)
     const nav = useNavigate()  
     const [time, setTime] = useState((new Date()).toISOString().slice(0,16))
     // update with default price
@@ -49,13 +48,13 @@ function CreateLesson({ default_price, clientlink, onAdd}){
     return(
        
        <section id="newLesson">
-          <div className="flex flex-col w-full h-full p-2">
+          <div className="flex flex-col p-2">
             <p className='justify-center h-min w-full text-white text-2xl bg-blue-600 rounded-xl text-left border-black p-4 mb-4'>New Lesson:</p>
             <form onSubmit={handleSubmit} className='px-4'>
 
                 <div className="flex flex-col gap-4 pt-4">
                     <input 
-                        className = "w-full text-6xl h-auto font-semibold bg-white border border-gray-300 bg-white"
+                        className = "w-full text-4xl md:text-6xl h-auto font-semibold bg-white border border-gray-300 bg-white"
                         name ="title"
                         placeholder = "Title for the new session"
                         maxLength="127"
@@ -67,54 +66,58 @@ function CreateLesson({ default_price, clientlink, onAdd}){
 
                     
 
-                        <div className="flex flex-row gap-4 pt-4 h-full mb-10">
-                        
-                            <div className='w-1/3 flex flex-col'>
-                                <span className='text-left'>Lesson Start Date and Time</span>
+                        <div className="flex flex-col md:flex-row pt-4 gap-4">
+                        <div className='flex md:w-1/3'>
+                            <div className='w-full flex flex-col'>
+                                <span className='text-left'>Lesson Date and Time</span>
                                 <input 
                                 name ="date"
                                 className="rounded-md border border-gray-400 bg-white"
                                 placeholder = "session date YYYY-MM-DD"
                                 type="datetime-local"
                                 value = {time}
-                                onChange = {e => {
-                                    setTime(e.target.value);}}/>
+                                onChange = {(e) => {
+                                    setTime(e.target.value);
+                                    }}/>
+
                             </div>
-                        
-                        <div className='w-1/3 flex flex-col'>
-                            <span className='text-left'>Lesson Price</span>
-                            <div className='flex flex-row'>
-                                <span className='text-xl mr-1'>£</span>
+                        </div>
+                        <div className='flex md:w-1/3'>
+                            <div className='flex flex-col'>
+                                <span className='text-left'>Lesson Price</span>
+                                <div className='flex flex-row w-full'>
+                                    <span className='text-xl mr-1'>£</span>
                                     <input 
                                     name ="price"
-                                    className="rounded-md border border-gray-400 bg-white"
+                                    className="rounded-md border border-gray-400 bg-white w-fit"
                                     placeholder = "price"
                                     value = {price}
-                                    onChange = {e => {
+                                    onChange = {(e) => {
                                         if(!isNaN(e.target.value)){
                                             setPrice(e.target.value);
                                             }
                                         else{
                                             alert("price has to be a number only")
                                         }    
-                                    }}
-                                    />
+                                    }}/>
+                                </div>
                             </div>
+
                         </div>
                     </div>
                     </div>
 
-                    <div class="flex flex-row gap-4 pt-4 pb-4 mb-10 mr-5 ml-5">
-                    <label className={`flex-1 flex items-center justify-center gap-2 rounded-lg font-medium cursor-pointer border transition-colors p-5  text-xl ${paid ? 'bg-green-100 border-green-300 text-green-800' : 'bg-gray-200 text-gray-500'}`}>
-                        paid?
-                        <input name ="paid"
-                            type="checkbox"
-                            checked = {paid}
-                            onChange = {e => {
-                                setPaid(!paid);
-                                }}
-                        />
-                    </label>
+                    <div className="flex flex-row gap-4 py-4 mb-10 w-2/3">
+                        <label className={`flex-1 flex items-center justify-center gap-2 rounded-lg font-medium cursor-pointer border transition-colors p-5 text-xl  ${paid ? 'bg-green-100 border-green-300 text-green-800' : 'bg-gray-200 text-gray-500'}`}>
+                            paid?
+                            <input name ="paid"
+                                type="checkbox"
+                                checked = {paid}
+                                onChange = {e => {
+                                    setPaid(!paid);
+                                    }}
+                            />
+                        </label>
 
                         <label className={`flex-1 flex items-center justify-center gap-2 rounded-lg font-medium cursor-pointer border transition-colors p-5 text-xl ${complete ? 'bg-blue-100 border-blue-300 text-green-800' : 'bg-gray-200 text-gray-500'}`}>
                             complete?
@@ -129,7 +132,7 @@ function CreateLesson({ default_price, clientlink, onAdd}){
 
                     </div>
             <div className=''></div>
-            <button class="bg-blue-600 w-5/6 text-white text-xl ml-5">
+            <button className="bg-blue-600 w-5/6 text-white text-xl ml-5">
               Add this lesson!
             </button>
           </form>

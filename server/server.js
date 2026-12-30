@@ -511,6 +511,7 @@ app.post('/addlesson', async(req,res)=>{
         checkUser= verified.id
         
         const client_check = await supabase.from('client_links').select('*', {count: 'exact', head:true}).eq('tutor_id', checkUser).eq('clientlink', req.body.newLesson.clientlink)
+        console.log(client_check)
         if (client_check.count>0){
             const newlesson = await supabase.from('lessons').insert({...req.body.newLesson, tutor_id: checkUser}).select('lessonid')
             let newlessonID = newlesson.data[0].lessonid
@@ -600,6 +601,63 @@ app.post('/updatelesson', async(req,res)=>{
     }
 })
 
+app.post('/newskill', async(req,res)=>{
+    try{
+        verified = await verifyUser(req, res)
+        checkUser= verified.id
+        const client_check = await supabase.from('client_links').select('*', {count: 'exact', head:true}).eq('tutor_id', checkUser).eq('clientlink', req.body.newSkill.clientlink)
+        if (client_check.count>0){
+            const { data, error } = await supabase.from('skills').insert({...req.body.newSkill, tutor_id: checkUser}).select('skill_id')
+            if (!error){
+                return res.status(201).send({skill_id: data[0].skill_id})
+            }
+        }
+        res.status(204).send("error in adding skill")
+    }
+    catch{
+        res.status(500).send("error on adding skill")
+    }
+})
+
+app.post('/newskillreport', async(req,res)=>{
+    try{
+        verified = await verifyUser(req, res)
+        checkUser= verified.id
+        const skill_check = await supabase.from('skills').select('*', {count: 'exact', head:true}).eq('tutor_id', checkUser).eq('skill_id', req.body.newSkillReport.skill_id)
+        console.log(skill_check)
+        if (skill_check.count>0){
+            const { data, error } = await supabase.from('skill_reports').insert({...req.body.newSkillReport, tutor_id: checkUser}).select('skill_report_id')
+            console.log(data, error)
+            if (!error){
+                return res.status(200).send({skill_id: data[0].skill_report_id})
+            }
+        }
+        res.status(204).send("error in adding skill report")
+    }
+    catch{
+        res.status(500).send("error on adding skill report")
+    }
+})
+
+app.post('/skillspage', async(req,res)=>{
+    try{
+        verified = await verifyUser(req, res)
+        checkUser= verified.id
+        
+        const {data:skills, error: error1} = await supabase.from('skills').select('skill_id, created_at, description').eq('tutor_id', checkUser).eq('clientlink', req.body.clientlink).order('skill_id', { ascending: true})
+        const {data:skill_reports, error: error2 }=  await supabase.from('skill_reports').select('skill_report_id, last_edit, skill_id, score, comment, lessonid').eq('tutor_id', checkUser).eq('clientlink', req.body.clientlink).order('skill_report_id', { ascending: true})
+        console.log(skill_reports)
+        console.log(skills)
+        if (!(error1 || error2)){
+            res.status(200).send({skills: skills, skill_reports: skill_reports})
+        }
+        else{
+            res.status(204).send("error in adding skill")
+        }
+    }
+    catch{
+        res.status(500).send("error on adding skill")
+    }
+})
 
 app.listen(443)
-

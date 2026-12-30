@@ -24,8 +24,8 @@ function TutorPayments({ data }){
     const [chosenClient, setChosenClient] = useState(-1)
 
     const [showRangeChoice, setShowRangeChoice] = useState(false)
-    const [rangeStart, setRangeStart] = useState('')
-    const [rangeEnd, setRangeEnd] = useState('')
+    const [rangeStart, setRangeStart] = useState(()=>(new Date()).toISOString().slice(0,10))
+    const [rangeEnd, setRangeEnd] = useState(()=>(new Date()).toISOString().slice(0,10))
 
     const nav = useNavigate()
     const formatter = new Intl.NumberFormat('default', {style: 'currency', currency: 'GBP'});
@@ -110,9 +110,9 @@ function TutorPayments({ data }){
             <div className='w-1/2'>
                 <h1 className='text-5xl text-left pl-4 text-white'>Payments</h1>
             </div>
-            <div className="px-6 pb-5 pt-2 flex flex-col w-1/2">
+            <div className="flex px-6 pb-5 pt-2 flex-col w-1/2">
                     <span className="text-white text-lg font-semibold mb-3 text-right">{shown}</span>
-                    <div className="flex flex-row flex-wrap gap-2 justify-end">
+                    <div className="hidden md:flex flex-row flex-wrap gap-2 justify-end">
                     <button
                         onClick={() => {
                         setLessonsShown(thisMonth)
@@ -156,6 +156,49 @@ function TutorPayments({ data }){
                     </div>
             </div>
             </div>
+            <div className="md:hidden flex flex-row flex-wrap gap-2 justify-center pb-2">
+                <button
+                    onClick={() => {
+                    setLessonsShown(thisMonth)
+                    setFiltered(thisMonth)
+                    setShowFilter("all")
+                    setShown("This Month")
+                    }}
+                    className="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-sm font-medium transition-colors"
+                >
+                    This month
+                </button>
+                <button
+                    onClick={() => setChooseClient(true)}
+                    className="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-sm font-medium transition-colors"
+                >
+                    By client
+                </button>
+                <button
+                    onClick={() => {
+                    if (!unpaidFetched) {
+                        setFiltered([])
+                        getAllUnpaid();
+                        setUnpaidFetched(true);
+                    }
+                    else{
+                    setLessonsShown(allUnpaid)
+                    setFiltered(allUnpaid)
+                    setShowFilter("all")
+                    setShown("All Unpaid Lessons")
+                    }}}
+                    className="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-sm font-medium transition-colors"
+                >
+                    All unpaid
+                </button>
+                <button
+                    onClick={() => setShowRangeChoice(true)}
+                    className="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-sm font-medium transition-colors"
+                >
+                    Date range
+                </button>
+            </div>
+
             </div>
 
             <div className="flex-1 min-h-0 p-6 bg-white">

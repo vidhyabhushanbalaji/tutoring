@@ -1,4 +1,5 @@
 const { createClient } = require ('@supabase/supabase-js')
+const { addLessonToCalendar, updateCalendarEvent, removeLesson } = require('./calendar_functions.js')
 const express = require ("express")
 const https = require("https")
 const fs = require('fs')
@@ -105,7 +106,7 @@ app.post('/users/checksession', async (req,res) =>{
     }
 
     const refresh_token = req.cookies['sb-refresh-token']
-    if (!refresh_token) {res.status(201).send({valid: false})}
+    if (!refresh_token) {return res.status(201).send({valid: false})}
     const {data, error: refreshError} = await sbAuth.auth.refreshSession({ refresh_token : refresh_token})
     if (refreshError || !data.session){
         res.clearCookie("sb-access-token", cookieOpts)
@@ -239,7 +240,6 @@ app.post('/users/removeparent', async(req,res)=>{
 
         if(!query.error){
             res.status(200).send("success")}
-        res.status(500).send("error on removing parent from the record")
         }
     catch{
         res.status(500).send("error on removing parent from the record")
@@ -510,14 +510,18 @@ app.post('/addlesson', async(req,res)=>{
         verified = await verifyUser(req, res)
         checkUser= verified.id
         
-        const client_check = await supabase.from('client_links').select('*', {count: 'exact', head:true}).eq('tutor_id', checkUser).eq('clientlink', req.body.newLesson.clientlink)
-        console.log(client_check)
-        if (client_check.count>0){
-            const newlesson = await supabase.from('lessons').insert({...req.body.newLesson, tutor_id: checkUser}).select('lessonid')
+        const client_check = await supabase.from('client_links').select('calendarID').eq('tutor_id', checkUser).eq('clientlink', req.body.newLesson.clientlink)
+        if (client_check.data[0].length !=0 ){
+            var eventID = null;
+            let calendarID = client_check.data[0].calendarID;
+            if (calendarID){
+                eventID = await addLessonToCalendar({title: req.body.newLesson.title, clientlink: req.body.newLesson.clientlink, lessontime: req.body.newLesson.lessontime}, calendarID);
+            }
+            const newlesson = await supabase.from('lessons').insert({...req.body.newLesson, tutor_id: checkUser, eventID: eventID}).select('lessonid')
             let newlessonID = newlesson.data[0].lessonid
+            
             return res.status(200).send({lessonID: newlessonID})
         }
-        
         res.status(204).send("user not authenticated to add lesson to that client")
     }
     catch{
@@ -562,7 +566,13 @@ app.post('/deletelesson', async(req,res)=>{
         verified = await verifyUser(req, res)
         checkUser= verified.id
 
-        const { error } = await supabase.from('lessons').delete().eq('lessonid', req.body.lessonid).eq('tutor_id', checkUser).eq('clientlink', req.body.clientlink)
+        const { data, error } = await supabase.from('lessons').delete().eq('lessonid', req.body.lessonid).eq('tutor_id', checkUser).eq('clientlink', req.body.clientlink).select('eventID').select('eventID')
+        
+        if (!error && data[0] && data[0].eventID){
+            calendarID = await supabase.from('client_links').select('calendarID').eq('clientlink', req.body.clientlink)
+            removeLesson(calendarID.data[0].calendarID, data[0].eventID);
+        }
+        
         if (!error){
             res.status(200).send("deleted")
         }
@@ -587,7 +597,12 @@ app.post('/updatelesson', async(req,res)=>{
             }
         }
 
-        const { error } = await supabase.from('lessons').update(req.body.changes).eq('tutor_id', checkUser).eq('lessonid', req.body.lessonid)
+        const { data, error } = await supabase.from('lessons').update(req.body.changes).eq('tutor_id', checkUser).eq('lessonid', req.body.lessonid).select('eventID, clientlink')
+
+        if((!error) && (data[0].eventID) && (req.body.changes.lessontime || req.body.changes.title)){
+            calendarID = await supabase.from('client_links').select('calendarID').eq('clientlink', data[0].clientlink)
+            await updateCalendarEvent((data[0].eventID), calendarID.data[0].calendarID, {lessontime: req.body.changes.lessontime, title: req.body.changes.title});
+        }
 
         if (!error){
             res.status(200).send("success")
@@ -596,6 +611,7 @@ app.post('/updatelesson', async(req,res)=>{
             res.status(400).send("error on update")
         }
     }
+
     catch{
         res.status(500).send("error on update")
     }
@@ -624,10 +640,8 @@ app.post('/newskillreport', async(req,res)=>{
         verified = await verifyUser(req, res)
         checkUser= verified.id
         const skill_check = await supabase.from('skills').select('*', {count: 'exact', head:true}).eq('tutor_id', checkUser).eq('skill_id', req.body.newSkillReport.skill_id)
-        console.log(skill_check)
         if (skill_check.count>0){
             const { data, error } = await supabase.from('skill_reports').insert({...req.body.newSkillReport, tutor_id: checkUser}).select('skill_report_id')
-            console.log(data, error)
             if (!error){
                 return res.status(200).send({skill_id: data[0].skill_report_id})
             }
@@ -646,8 +660,6 @@ app.post('/skillspage', async(req,res)=>{
         
         const {data:skills, error: error1} = await supabase.from('skills').select('skill_id, created_at, description').eq('tutor_id', checkUser).eq('clientlink', req.body.clientlink).order('skill_id', { ascending: true})
         const {data:skill_reports, error: error2 }=  await supabase.from('skill_reports').select('skill_report_id, last_edit, skill_id, score, comment, lessonid').eq('tutor_id', checkUser).eq('clientlink', req.body.clientlink).order('skill_report_id', { ascending: true})
-        console.log(skill_reports)
-        console.log(skills)
         if (!(error1 || error2)){
             res.status(200).send({skills: skills, skill_reports: skill_reports})
         }
